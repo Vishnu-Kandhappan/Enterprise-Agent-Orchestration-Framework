@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -45,18 +45,15 @@
     }
 
     html, body {
-      background-color: #090B10;
-      color: #F8FAFC;
+      background-color: #FFFFFF;
+      color: #0F172A;
       font-family: 'Inter', system-ui, sans-serif;
       overflow-x: hidden;
       scroll-behavior: smooth;
     }
 
     body {
-      background-image:
-        radial-gradient(circle at 12% 8%, rgba(99, 44, 166, 0.25) 0%, transparent 38%),
-        radial-gradient(circle at 88% 14%, rgba(20, 150, 255, 0.22) 0%, transparent 38%),
-        radial-gradient(circle at 50% 95%, rgba(0, 212, 255, 0.05) 0%, transparent 45%);
+      background-image: none;
       min-height: 100vh;
     }
 
@@ -66,10 +63,10 @@
       height: 8px;
     }
     ::-webkit-scrollbar-track {
-      background: #090B10;
+      background: #FFFFFF;
     }
     ::-webkit-scrollbar-thumb {
-      background: #20283A;
+      background: #CBD5E1;
       border-radius: 9999px;
     }
     ::-webkit-scrollbar-thumb:hover {
@@ -432,7 +429,7 @@
       {
         id: "zone-1",
         number: "ZONE 1",
-        title: "Webhook Edge (OTel)",
+        title: "Webhook Edge",
         subtitle: "Steps 1–6 · Authenticated entry, PII tokenization & atomic claim",
         badge: "INGESTION",
         accent: "turquoise"
@@ -448,7 +445,7 @@
       {
         id: "zone-3",
         number: "ZONE 3",
-        title: "Agent Host Cells — Plugin Runtime (OTel)",
+        title: "Agent Host Cells — Plugin Runtime",
         subtitle: "Steps 9–10 · Supervised execution, manifests & per-agent bulkheads",
         badge: "EXECUTION",
         accent: "orange"
@@ -456,7 +453,7 @@
       {
         id: "zone-4",
         number: "ZONE 4",
-        title: "Shared Platform Services (OTel)",
+        title: "Shared Platform Services",
         subtitle: "Step 11 · One place for retries, quotas, guardrails & tool policy",
         badge: "PLATFORM",
         accent: "orange"
