@@ -1,0 +1,1898 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Enterprise Agent Hosting Framework v2 — Interactive Architecture & ADR Explorer</title>
+
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#0A0E17',
+            charcoal: '#0F1624',
+            cardbg: '#131C2E',
+            cardhover: '#182236',
+            borderdark: '#23314D',
+            turq: '#00F5D4',
+            turqsoft: '#2DD4BF',
+            org: '#FF7A00',
+            orgsoft: '#FB923C',
+            purp: '#A78BFA',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Base Dark Theme & Zero-Overlap Guarantees */
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      background-color: #0A0E17;
+      color: #E2E8F0;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(0, 245, 212, 0.06) 0%, transparent 38%),
+        radial-gradient(circle at 88% 14%, rgba(255, 122, 0, 0.06) 0%, transparent 38%),
+        radial-gradient(circle at 50% 95%, rgba(167, 139, 250, 0.05) 0%, transparent 45%);
+      min-height: 100vh;
+    }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0A0E17;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #23314D;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334870;
+    }
+
+    /* Glass Panels & Zone Containers */
+    .zone-panel {
+      background: linear-gradient(180deg, rgba(19, 28, 46, 0.85) 0%, rgba(15, 22, 36, 0.92) 100%);
+      border: 1px solid #23314D;
+      border-radius: 16px;
+      transition: border-color 0.2s ease, opacity 0.25s ease;
+    }
+
+    /* Component Cards */
+    .arch-card {
+      background-color: #131C2E;
+      border: 1px solid #23314D;
+      border-radius: 12px;
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease, opacity 0.25s ease;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+      cursor: pointer;
+    }
+
+    .arch-card:hover {
+      background-color: #182236;
+      transform: translateY(-2px);
+    }
+
+    .arch-card.accent-turquoise:hover,
+    .arch-card.accent-turquoise.is-selected {
+      border-color: #00F5D4;
+      box-shadow: 0 0 0 1px rgba(0, 245, 212, 0.35), 0 8px 24px -6px rgba(0, 245, 212, 0.22);
+    }
+
+    .arch-card.accent-orange:hover,
+    .arch-card.accent-orange.is-selected {
+      border-color: #FF7A00;
+      box-shadow: 0 0 0 1px rgba(255, 122, 0, 0.35), 0 8px 24px -6px rgba(255, 122, 0, 0.22);
+    }
+
+    .arch-card.accent-purple:hover,
+    .arch-card.accent-purple.is-selected {
+      border-color: #A78BFA;
+      box-shadow: 0 0 0 1px rgba(167, 139, 250, 0.35), 0 8px 24px -6px rgba(167, 139, 250, 0.22);
+    }
+
+    /* Walkthrough Highlight Pulse */
+    .arch-card.walkthrough-active {
+      border-color: #00F5D4 !important;
+      background-color: #1A2842 !important;
+      box-shadow: 0 0 0 2px rgba(0, 245, 212, 0.6), 0 0 28px rgba(0, 245, 212, 0.3) !important;
+      transform: translateY(-2px);
+    }
+
+    .arch-card.is-dimmed {
+      opacity: 0.28;
+    }
+    .arch-card.is-dimmed:hover {
+      opacity: 0.85;
+    }
+
+    /* Drawer Animation */
+    .drawer-backdrop {
+      transition: opacity 0.25s ease;
+    }
+    .drawer-panel {
+      transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .drawer-closed .drawer-backdrop {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .drawer-closed .drawer-panel {
+      transform: translateX(100%);
+    }
+    .drawer-open .drawer-backdrop {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .drawer-open .drawer-panel {
+      transform: translateX(0);
+    }
+
+    /* Filter Pill Active */
+    .filter-pill.active {
+      background-color: rgba(0, 245, 212, 0.14);
+      border-color: #00F5D4;
+      color: #00F5D4;
+      box-shadow: 0 0 14px rgba(0, 245, 212, 0.15);
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-turq/20 selection:text-turq">
+
+  <!-- ==================== TOP HEADER BAR ==================== -->
+  <header class="sticky top-0 z-30 border-b border-borderdark bg-obsidian/90 backdrop-blur-md">
+    <div class="max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-4">
+
+      <!-- Top Row: Title + Action Buttons -->
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-turq/10 text-turq border border-turq/30 font-mono">
+              v2.0 BLUEPRINT
+            </span>
+            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
+              Enterprise Agent Hosting Framework v2
+            </h1>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+            One Webhook, Path-Routed Modular Agents · Click any component to inspect its ADR, Intuition, Alternatives &amp; Purpose
+          </p>
+        </div>
+
+        <!-- Primary Controls -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <!-- Search -->
+          <div class="relative flex-1 sm:flex-initial sm:w-64">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1010.5 18a7.5 7.5 0 006.15-3.35z" />
+            </svg>
+            <input
+              id="searchInput"
+              type="text"
+              placeholder="Filter components, ADRs..."
+              class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-charcoal border border-borderdark rounded-xl text-slate-200 placeholder-slate-500 focus:outline-none focus:border-turq focus:ring-1 focus:ring-turq/40 transition"
+            />
+          </div>
+
+          <!-- Step-by-Step Walkthrough Button -->
+          <button
+            id="btnWalkthrough"
+            type="button"
+            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-org/15 text-orgsoft border border-org/40 hover:bg-org/25 hover:border-org transition"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span>Step-by-Step Walkthrough</span>
+          </button>
+
+          <!-- 7 Design Principles Button -->
+          <button
+            id="btnPrinciples"
+            type="button"
+            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-cardbg text-slate-200 border border-borderdark hover:border-turq hover:text-turq transition"
+          >
+            <svg class="w-4 h-4 text-turq" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+            </svg>
+            <span>7 Design Principles</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom Row: Flow Filter Pills -->
+      <div class="flex flex-wrap items-center gap-2 pt-1" id="filterBar" role="tablist" aria-label="Architecture flow filters">
+        <button data-filter="all" class="filter-pill active px-3 py-1.5 rounded-lg text-xs font-medium border border-borderdark bg-charcoal text-slate-300 hover:border-slate-500 transition">
+          All Zones (41)
+        </button>
+        <button data-filter="ingestion" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-medium border border-borderdark bg-charcoal text-slate-300 hover:border-slate-500 transition">
+          1. Ingestion (Steps 1–6)
+        </button>
+        <button data-filter="routing" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-medium border border-borderdark bg-charcoal text-slate-300 hover:border-slate-500 transition">
+          2. Routing &amp; Data Plane (Steps 7–9)
+        </button>
+        <button data-filter="runtime" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-medium border border-borderdark bg-charcoal text-slate-300 hover:border-slate-500 transition">
+          3. Agent Runtime &amp; Platform (Steps 10–11)
+        </button>
+        <button data-filter="delivery" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-medium border border-borderdark bg-charcoal text-slate-300 hover:border-slate-500 transition">
+          4. Delivery &amp; HITL (Steps 12–13)
+        </button>
+        <button data-filter="reliability" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-medium border border-borderdark bg-charcoal text-slate-300 hover:border-slate-500 transition">
+          5. Reliability &amp; Observability
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== LIVE WALKTHROUGH BANNER (HIDDEN BY DEFAULT) ==================== -->
+  <div id="walkthroughBanner" class="hidden sticky top-[132px] sm:top-[116px] z-20 border-b border-turq/40 bg-charcoal/95 backdrop-blur-md shadow-lg">
+    <div class="max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-start sm:items-center gap-3">
+        <span id="wtStepBadge" class="shrink-0 px-2.5 py-1 rounded-md text-xs font-bold font-mono bg-turq text-obsidian">
+          STEP 1 / 13
+        </span>
+        <div>
+          <div id="wtStepTitle" class="text-sm font-bold text-white">POST arrives at Edge Gateway</div>
+          <div id="wtStepDesc" class="text-xs text-slate-300 leading-relaxed">
+            TLS/mTLS termination, body-size cap, and per-sender rate limit before compute is spent.
+          </div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="wtPrev" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-cardbg border border-borderdark text-slate-200 hover:border-turq hover:text-turq transition">
+          ← Prev
+        </button>
+        <button id="wtInspect" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-turq/15 border border-turq/40 text-turq hover:bg-turq/25 transition">
+          Inspect ADR
+        </button>
+        <button id="wtNext" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-turq text-obsidian hover:bg-turqsoft transition">
+          Next →
+        </button>
+        <button id="wtClose" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-cardbg border border-borderdark text-slate-400 hover:text-white hover:border-slate-500 transition" title="Exit walkthrough">
+          ✕
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN ARCHITECTURE BOARD ==================== -->
+  <main class="max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+    <!-- Empty Search State -->
+    <div id="emptyState" class="hidden text-center py-16 px-4 rounded-2xl border border-dashed border-borderdark bg-charcoal/50">
+      <p class="text-base font-semibold text-slate-200">No architecture components match your filter.</p>
+      <p class="text-xs text-slate-400 mt-1">Try clearing the search query or switching back to "All Zones".</p>
+      <button id="btnResetFilters" class="mt-4 px-4 py-2 rounded-xl text-xs font-semibold bg-turq/15 text-turq border border-turq/40 hover:bg-turq/25 transition">
+        Reset Filters
+      </button>
+    </div>
+
+    <!-- Responsive Multi-Zone Grid (Zero Overlap) -->
+    <div id="architectureBoard" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 items-start">
+      <!-- Zones & Cards are rendered dynamically via JS -->
+    </div>
+
+    <!-- ==================== LEGEND BAR ==================== -->
+    <footer class="mt-8 pt-6 border-t border-borderdark">
+      <div class="rounded-2xl bg-charcoal/80 border border-borderdark p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-x-6 gap-y-3 text-xs text-slate-300">
+          <div class="font-semibold text-slate-200 uppercase tracking-wider text-[11px]">Color Legend:</div>
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-turq shadow-[0_0_8px_#00F5D4]"></span>
+            <span>Core Request Flow, Data Plane &amp; Observability</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-org shadow-[0_0_8px_#FF7A00]"></span>
+            <span>Security, Isolation, HITL &amp; Reliability Controls</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-purp shadow-[0_0_8px_#A78BFA]"></span>
+            <span>Compliance / WORM Audit &amp; External Sandboxes</span>
+          </div>
+        </div>
+        <div class="text-xs text-slate-400 font-mono">
+          Tip: Press <kbd class="px-1.5 py-0.5 rounded bg-cardbg border border-borderdark text-slate-300">ESC</kbd> to close drawers
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <!-- ==================== ADR INSPECTOR DRAWER ==================== -->
+  <div id="adrDrawer" class="drawer-closed fixed inset-0 z-50 pointer-events-none" aria-hidden="true">
+    <!-- Backdrop -->
+    <div id="drawerBackdrop" class="drawer-backdrop fixed inset-0 bg-black/70 backdrop-blur-sm"></div>
+
+    <!-- Slide-over Panel -->
+    <aside class="drawer-panel fixed top-0 right-0 h-full w-full sm:max-w-xl lg:max-w-2xl bg-charcoal border-l border-borderdark shadow-2xl flex flex-col pointer-events-auto">
+      <!-- Drawer Header -->
+      <div class="p-5 sm:p-6 border-b border-borderdark bg-obsidian/80 flex items-start justify-between gap-4 shrink-0">
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center gap-2" id="drawerBadges"></div>
+          <h2 id="drawerTitle" class="text-lg sm:text-xl font-extrabold text-white leading-snug">Component Title</h2>
+          <p id="drawerSubtitle" class="text-xs sm:text-sm text-slate-400">Component descriptor</p>
+        </div>
+        <button id="btnCloseDrawer" type="button" class="p-2 rounded-xl bg-cardbg border border-borderdark text-slate-400 hover:text-white hover:border-slate-500 transition shrink-0" aria-label="Close inspector">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Drawer Body (Scrollable) -->
+      <div id="drawerBody" class="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Drawer Footer: Sequential Navigation -->
+      <div class="p-4 sm:px-6 border-t border-borderdark bg-obsidian/80 flex items-center justify-between gap-3 shrink-0">
+        <button id="drawerPrevBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-cardbg border border-borderdark text-slate-200 hover:border-turq hover:text-turq transition disabled:opacity-40 disabled:pointer-events-none">
+          ← Previous Block
+        </button>
+        <span id="drawerIndexInfo" class="text-xs font-mono text-slate-400">1 / 41</span>
+        <button id="drawerNextBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-cardbg border border-borderdark text-slate-200 hover:border-turq hover:text-turq transition disabled:opacity-40 disabled:pointer-events-none">
+          Next Block →
+        </button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ==================== 7 DESIGN PRINCIPLES MODAL ==================== -->
+  <div id="principlesModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div id="principlesBackdrop" class="fixed inset-0 bg-black/75 backdrop-blur-sm"></div>
+    <div class="relative z-10 w-full max-w-2xl max-h-[88vh] bg-charcoal border border-borderdark rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+      <div class="p-5 sm:p-6 border-b border-borderdark bg-obsidian/90 flex items-center justify-between gap-4">
+        <div>
+          <span class="text-[11px] font-mono font-semibold uppercase tracking-wider text-turq">Architectural Invariants</span>
+          <h2 class="text-lg sm:text-xl font-extrabold text-white mt-0.5">7 Core Design Principles</h2>
+        </div>
+        <button id="btnClosePrinciples" class="p-2 rounded-xl bg-cardbg border border-borderdark text-slate-400 hover:text-white transition" aria-label="Close modal">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="principlesList" class="p-5 sm:p-6 overflow-y-auto space-y-3.5">
+        <!-- Populated via JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== APPLICATION DATA & LOGIC ==================== -->
+  <script>
+    // -------------------------------------------------------------------------
+    // 1. SEVEN DESIGN PRINCIPLES
+    // -------------------------------------------------------------------------
+    const DESIGN_PRINCIPLES = [
+      {
+        num: "01",
+        title: "Authenticate first, route by path",
+        desc: "One route table and one manifest per agent (auth scheme, schema, caps, tools, HITL policy, guardrail policy version). Tenant identity comes strictly from the authenticated route, never from the untrusted payload."
+      },
+      {
+        num: "02",
+        title: "No dual writes",
+        desc: "Idempotency claim and outbox row commit together in one Postgres transaction. The outbox relay delivers at-least-once and every downstream consumer is idempotent—guaranteeing zero lost events."
+      },
+      {
+        num: "03",
+        title: "Isolate per agent",
+        desc: "Every agent runs in its own pull-based consumer pool with its own concurrency cap, quotas, circuit breaker, and kill switch. High-risk or high-volume agents graduate to a dedicated cell."
+      },
+      {
+        num: "04",
+        title: "Every run has an owner",
+        desc: "The Run Supervisor enforces lease + heartbeat + orphan reaper. Checkpoints are pinned to a graph version in Postgres so graceful drains and deployments never break paused or long-running workflows."
+      },
+      {
+        num: "05",
+        title: "One retry owner, hard caps, shed by priority",
+        desc: "Retries live in the LLM Gateway with a strict retry budget so orchestrator, rail, and worker retries never multiply. Loops are capped by max steps, tokens, wall-clock, and cost; interactive beats batch beats eval."
+      },
+      {
+        num: "06",
+        title: "Tenant isolation in the data layer, not by convention",
+        desc: "Postgres RLS, vector store namespaces, and per-tenant KMS keys enforce isolation structurally. The PII vault and WORM audit ledger support GDPR erasure via crypto-shredding."
+      },
+      {
+        num: "07",
+        title: "Declared failure modes",
+        desc: "Redis, guardrails, audit sinks, and LLM providers each have an explicit, versioned fail-open, fail-closed, or degrade behavior declared in the agent manifest."
+      }
+    ];
+
+    // -------------------------------------------------------------------------
+    // 2. ARCHITECTURAL ZONES
+    // -------------------------------------------------------------------------
+    const ZONES = [
+      {
+        id: "zone-1",
+        number: "ZONE 1",
+        title: "Webhook Edge (OTel)",
+        subtitle: "Steps 1–6 · Authenticated entry, PII tokenization & atomic claim",
+        badge: "INGESTION",
+        accent: "turquoise"
+      },
+      {
+        id: "zone-2",
+        number: "ZONE 2",
+        title: "Split Durable Data Plane",
+        subtitle: "Postgres truth, durable log, WORM audit & isolated Redis tiers",
+        badge: "DURABILITY",
+        accent: "turquoise"
+      },
+      {
+        id: "zone-3",
+        number: "ZONE 3",
+        title: "Agent Host Cells — Plugin Runtime (OTel)",
+        subtitle: "Steps 9–10 · Supervised execution, manifests & per-agent bulkheads",
+        badge: "EXECUTION",
+        accent: "orange"
+      },
+      {
+        id: "zone-4",
+        number: "ZONE 4",
+        title: "Shared Platform Services (OTel)",
+        subtitle: "Step 11 · One place for retries, quotas, guardrails & tool policy",
+        badge: "PLATFORM",
+        accent: "orange"
+      },
+      {
+        id: "zone-5",
+        number: "ZONE 5",
+        title: "Reliability & Overload Controls",
+        subtitle: "Priority load shedding, circuit breakers, kill switches & KEDA",
+        badge: "RESILIENCE",
+        accent: "orange"
+      },
+      {
+        id: "zone-6",
+        number: "ZONE 6",
+        title: "Delivery, Human Review & External Sandboxes",
+        subtitle: "Steps 12–13 · Pre-side-effect HITL, audited detokenization & providers",
+        badge: "DELIVERY & EXT",
+        accent: "purple"
+      },
+      {
+        id: "zone-7",
+        number: "ZONE 7",
+        title: "Operational Observability (OTel)",
+        subtitle: "Redacted telemetry, tail sampling, SLOs & sampled online eval",
+        badge: "OBSERVABILITY",
+        accent: "turquoise"
+      }
+    ];
+
+    // -------------------------------------------------------------------------
+    // 3. ALL 41 ARCHITECTURE COMPONENTS WITH FULL ADRs
+    // -------------------------------------------------------------------------
+    const COMPONENTS = [
+      // ==================== ZONE 1: WEBHOOK EDGE ====================
+      {
+        id: "senders",
+        zone: "zone-1",
+        step: "STEP 1",
+        walkthroughStep: 1,
+        flowGroup: "ingestion",
+        title: "Senders & Event Sources",
+        subtitle: "Webhooks, Kafka bridges, schedulers & internal UI triggers",
+        category: "Ingestion",
+        accent: "turquoise",
+        failureMode: "Client Retry w/ Backoff",
+        functionality: "External SaaS platforms (e.g., Datadog, PagerDuty, GitHub), internal schedulers, and UI clients emit signed HTTP POST events into a single unified webhook endpoint.",
+        intuition: "One front door for every event producer—whether it's a real-time incident alert or a scheduled batch job—eliminating bespoke ingestion pipelines per team.",
+        adr: {
+          decision: "Standardize all agent triggers on a single HTTP POST webhook contract with idempotency keys and signed headers.",
+          why: "Without a uniform contract, every team builds custom Kafka consumers or cron scripts with inconsistent auth, retry, and payload semantics.",
+          alternatives: [
+            { name: "Direct Kafka production by teams", reason: "Exposes internal broker topology and shifts auth/schema enforcement onto every producer." },
+            { name: "Per-agent custom REST APIs", reason: "Creates gateway sprawl and makes global rate-limiting and audit logging impossible." }
+          ],
+          cost: "Producers must support HTTP webhook signing and respect 202 Accepted async semantics."
+        }
+      },
+      {
+        id: "edge-gateway",
+        zone: "zone-1",
+        step: "STEP 1",
+        walkthroughStep: 1,
+        flowGroup: "ingestion",
+        title: "Edge Gateway / WAF",
+        subtitle: "TLS/mTLS termination, body-size cap & per-sender rate limits",
+        category: "Security",
+        accent: "orange",
+        failureMode: "Fail-Closed (429 / 413)",
+        functionality: "Terminates TLS/mTLS, enforces strict HTTP payload size limits, applies WAF rules, and rate-limits noisy or abusive senders before requests reach application compute.",
+        intuition: "A cheap bouncer at the door: drop malformed floods and oversized payloads in microseconds before they ever touch Postgres or an LLM.",
+        adr: {
+          decision: "Enforce mTLS/TLS, body-size caps, and per-sender rate limits at the Edge Gateway / WAF layer.",
+          why: "Overload protection belongs at the perimeter, not inside expensive Python/Node agent workers.",
+          alternatives: [
+            { name: "Rate limiting inside agent workers", reason: "Attackers still exhaust API threads, DB connections, and queue bandwidth before being rejected." },
+            { name: "Unbounded payload sizes", reason: "Allows memory exhaustion (OOM) attacks on ingestion and broker nodes." }
+          ],
+          cost: "Adds one network hop and requires WAF/gateway rule maintenance."
+        }
+      },
+      {
+        id: "auth-verifier",
+        zone: "zone-1",
+        step: "STEP 2",
+        walkthroughStep: 2,
+        flowGroup: "ingestion",
+        title: "Auth Verifier",
+        subtitle: "HMAC signature, timestamp replay window & rotating per-route secrets",
+        category: "Security",
+        accent: "orange",
+        failureMode: "Fail-Closed (401 / 403)",
+        functionality: "Cryptographically verifies the HMAC signature of the raw request body against a per-route rotating secret and rejects timestamps outside the allowed replay window (e.g., ±5 minutes).",
+        intuition: "Public webhook URLs are discoverable; the signature proves identity, the timestamp stops replay attacks, and per-route secrets contain blast radius.",
+        adr: {
+          decision: "Use per-route rotating HMAC secrets with strict timestamp replay windows.",
+          why: "A single shared platform secret means one compromised vendor leaks access to every tenant's agents.",
+          alternatives: [
+            { name: "Static bearer API keys", reason: "Vulnerable to credential stuffing and offers no payload integrity or replay protection." },
+            { name: "IP allow-listing only", reason: "Brittle with cloud SaaS senders that rotate egress IPs frequently." }
+          ],
+          cost: "Senders must implement HMAC signing and dual-secret rotation during onboarding."
+        }
+      },
+      {
+        id: "route-resolver",
+        zone: "zone-1",
+        step: "STEP 3",
+        walkthroughStep: 3,
+        flowGroup: "ingestion",
+        title: "Route Resolver",
+        subtitle: "Maps /v1/hooks/{tenant}/{agent}/{version} to cached manifest",
+        category: "Routing",
+        accent: "turquoise",
+        failureMode: "Fail-Closed (404 / 503)",
+        functionality: "Parses tenant, agent name, and version directly from the authenticated URL path and resolves the immutable, cached Agent Manifest (auth scheme, schema, caps, tools, HITL rules).",
+        intuition: "The tenant identity is bound to the authenticated route—never trusted from the JSON body—and onboarding a new agent is just registering a manifest, not deploying gateway code.",
+        adr: {
+          decision: "Path-based routing (/v1/hooks/{tenant}/{agent}/{version}) backed by a versioned, cached manifest registry.",
+          why: "Prevents tenant-spoofing payloads and decouples multi-team agent onboarding from central gateway deployments.",
+          alternatives: [
+            { name: "Reading tenant_id from JSON body", reason: "Allows confused-deputy or cross-tenant spoofing if a sender is misconfigured." },
+            { name: "Hardcoded routing in gateway code", reason: "Turns the platform team into a deployment bottleneck for every new agent." }
+          ],
+          cost: "The Agent Registry becomes a tier-0 dependency and must be heavily cached and versioned."
+        }
+      },
+      {
+        id: "validate-tokenize",
+        zone: "zone-1",
+        step: "STEP 4",
+        walkthroughStep: 4,
+        flowGroup: "ingestion",
+        title: "Validate & Tokenize",
+        subtitle: "JSON schema check, PII tokenization & claim-check (>32 KB)",
+        category: "Security",
+        accent: "orange",
+        failureMode: "Fail-Closed (400 / 503)",
+        functionality: "Validates the payload against the agent's JSON Schema, replaces sensitive PII with opaque tokens via the HA PII Vault, and offloads payloads >32 KB to Object Store (claim-check pattern).",
+        intuition: "Keep raw PII out of queues, logs, and prompts from millisecond zero, and keep heavy blobs out of your message broker.",
+        adr: {
+          decision: "Perform schema validation, edge PII tokenization, and >32 KB claim-check offloading before persistence.",
+          why: "Once raw PII enters a durable log or telemetry pipeline, purging it for compliance is nearly impossible; large messages also choke Kafka/log brokers.",
+          alternatives: [
+            { name: "Masking PII inside the LLM prompt builder", reason: "Leaves raw PII sitting in Postgres outbox tables, event logs, and worker memory." },
+            { name: "Passing multi-MB payloads through the event log", reason: "Degrades broker throughput and inflates replication lag." }
+          ],
+          cost: "Tokenization can have false positives/negatives and requires an audited detokenize step at delivery (Step 13)."
+        }
+      },
+      {
+        id: "atomic-claim-outbox",
+        zone: "zone-1",
+        step: "STEPS 5–6",
+        walkthroughStep: 5,
+        flowGroup: "ingestion",
+        title: "Atomic Claim + Outbox",
+        subtitle: "Idempotency key + outbox row in ONE Postgres txn → 202 + run_id",
+        category: "Durability",
+        accent: "turquoise",
+        failureMode: "Fail-Closed (503 Retryable)",
+        functionality: "Writes the idempotency claim and the durable outbox event in a single ACID Postgres transaction. Immediately returns HTTP 202 Accepted with a `run_id`; duplicate keys return the original `run_id`.",
+        intuition: "Eliminates the classic dual-write bug: either both the dedupe record and the work item exist, or neither does.",
+        adr: {
+          decision: "Transactional Outbox + Idempotent Claim in a single Postgres transaction, returning the original run_id on duplicates.",
+          why: "If dedupe and enqueue are separate writes, a crash between them drops the event forever while rejecting sender retries as duplicates.",
+          alternatives: [
+            { name: "Write to Redis dedupe then publish to Kafka", reason: "Non-atomic dual write; network partition between Redis and Kafka causes silent event loss." },
+            { name: "Return 409 Conflict on duplicate webhooks", reason: "Causes noisy error alerts on sender platforms that naturally retry timeouts." }
+          ],
+          cost: "Places a Postgres write on the hot ingestion path, requiring PgBouncer pooling and proper IOPS sizing."
+        }
+      },
+      {
+        id: "status-cancel-api",
+        zone: "zone-1",
+        step: null,
+        walkthroughStep: null,
+        flowGroup: "ingestion",
+        title: "Status & Cancel API",
+        subtitle: "Run status polling & signed cancellation flag propagation",
+        category: "Control Plane",
+        accent: "turquoise",
+        failureMode: "Fail-Closed (401 / 503)",
+        functionality: "Allows authorized callers to poll the current lifecycle state of a `run_id` and issue signed cancellation requests that set a cancel flag checked by the Run Supervisor.",
+        intuition: "Gives operators and callers a clean brake pedal and visibility into async runs without exposing internal worker endpoints.",
+        adr: {
+          decision: "Expose a dedicated Status & Cancel API backed by Postgres run state and Redis cancel flags.",
+          why: "Long-running or HITL-paused agents need a deterministic, auditable way to abort execution and stop LLM spend.",
+          alternatives: [
+            { name: "Fire-and-forget webhooks with no cancel", reason: "Runaway or obsolete workflows continue burning tokens until timeout." }
+          ],
+          cost: "Requires workers to check the cancel flag at step boundaries and handle graceful abort."
+        }
+      },
+
+      // ==================== ZONE 2: SPLIT DURABLE DATA PLANE ====================
+      {
+        id: "object-store",
+        zone: "zone-2",
+        step: null,
+        walkthroughStep: null,
+        flowGroup: "routing",
+        title: "Object Store (Claim-Check)",
+        subtitle: "Large payloads & files (>32 KB) with TTL & tenant KMS keys",
+        category: "Durability",
+        accent: "turquoise",
+        failureMode: "Fail-Closed on Write",
+        functionality: "Stores oversized webhook payloads, log bundles, and artifacts encrypted with per-tenant KMS keys and lifecycle TTLs, returning a lightweight URI reference for the event log.",
+        intuition: "Like a coat check at a theater: you carry a tiny ticket (URI) through the queues instead of lugging a heavy suitcase.",
+        adr: {
+          decision: "Offload payloads >32 KB to Object Store encrypted with per-tenant KMS keys.",
+          why: "Keeps Postgres rows and Durable Event Log messages small, fast, and predictable in memory.",
+          alternatives: [
+            { name: "Storing blobs in Postgres BYTEA/JSONB", reason: "Bloats WAL logs, vacuum overhead, and replica lag." }
+          ],
+          cost: "Extra S3/GCS round-trip during ingestion and worker hydration."
+        }
+      },
+      {
+        id: "outbox-relay",
+        zone: "zone-2",
+        step: "STEP 7",
+        walkthroughStep: 7,
+        flowGroup: "routing",
+        title: "Outbox Relay",
+        subtitle: "Polls Postgres via SKIP LOCKED / leader election → at-least-once",
+        category: "Durability",
+        accent: "turquoise",
+        failureMode: "Retry w/ Backoff",
+        functionality: "Continuously polls unpublished rows from the Postgres outbox table using `SELECT ... FOR UPDATE SKIP LOCKED` (or leader election) and publishes them to the Durable Event Log.",
+        intuition: "The reliable conveyor belt that bridges ACID database commits to high-throughput event streaming without losing a single message.",
+        adr: {
+          decision: "Decoupled Outbox Relay using SKIP LOCKED polling (or CDC) with at-least-once delivery semantics.",
+          why: "Decouples HTTP ingestion availability from broker outages—even if Kafka/NATS is down, webhooks are safely accepted into Postgres.",
+          alternatives: [
+            { name: "Direct publish from API to broker", reason: "Re-introduces dual-write inconsistency and couples API uptime to broker health." }
+          ],
+          cost: "Adds slight relay latency (tens of ms) and requires downstream consumers to be idempotent."
+        }
+      },
+      {
+        id: "durable-event-log",
+        zone: "zone-2",
+        step: "STEP 8",
+        walkthroughStep: 8,
+        flowGroup: "routing",
+        title: "Durable Event Log",
+        subtitle: "Topic per tier, keyed by tenant:agent, supports incident replay",
+        category: "Durability",
+        accent: "turquoise",
+        failureMode: "Buffered in Postgres Outbox",
+        functionality: "Durable, partitioned log (e.g., Kafka / Redpanda) organized by priority tier and partitioned by `tenant:agent`, enabling burst absorption and deterministic replay after incidents.",
+        intuition: "A shock absorber between spiky webhook traffic and rate-limited LLM execution.",
+        adr: {
+          decision: "Partition durable event topics by `tenant:agent` with separate topics per priority tier.",
+          why: "Preserves ordering where it matters per tenant/agent while spreading load horizontally and allowing replay after bugs.",
+          alternatives: [
+            { name: "Single unpartitioned Redis list", reason: "No replayability, weak durability guarantees, and head-of-line blocking across tenants." }
+          ],
+          cost: "Requires broker cluster operations, partition sizing, and consumer lag monitoring."
+        }
+      },
+      {
+        id: "postgres-ha",
+        zone: "zone-2",
+        step: null,
+        walkthroughStep: null,
+        flowGroup: "routing",
+        title: "Postgres HA + PgBouncer",
+        subtitle: "System of record: idempotency, outbox, leases, checkpoints, RLS",
+        category: "Durability",
+        accent: "turquoise",
+        failureMode: "HA Failover (Multi-AZ)",
+        functionality: "Primary transactional database holding idempotency keys, outbox rows, run leases, version-pinned graph checkpoints, agent manifests, and Row-Level Security (RLS) policies.",
+        intuition: "One boring, battle-tested source of truth for all state that cannot be lost.",
+        adr: {
+          decision: "Consolidate transactional state (outbox, leases, checkpoints, manifests) in HA Postgres with PgBouncer and RLS.",
+          why: "ACID transactions across state transitions and database-enforced tenant isolation (RLS) eliminate entire classes of distributed race conditions.",
+          alternatives: [
+            { name: "NoSQL document store for checkpoints", reason: "Lacks multi-table ACID transactions needed for atomic claim + outbox + audit writes." }
+          ],
+          cost: "Checkpoints need size caps and TTL pruning to prevent table bloat."
+        }
+      },
+      {
+        id: "worm-audit-ledger",
+        zone: "zone-2",
+        step: null,
+        walkthroughStep: null,
+        flowGroup: "reliability",
+        title: "WORM Audit Ledger",
+        subtitle: "Object-lock, hash-chained, tokenized-only · crypto-shred erasure",
+        category: "Compliance",
+        accent: "purple",
+        failureMode: "Buffered via Outbox (Fail-Closed)",
+        functionality: "Stores unsampled, tamper-evident legal and compliance records (approvals, tool calls, detokenizations) written via the transactional outbox to WORM storage. Erasure is met by destroying per-tenant encryption keys.",
+        intuition: "Your black-box flight recorder for legal auditors—completely separate from sampled operational logs.",
+        adr: {
+          decision: "Write unsampled compliance records to a hash-chained WORM ledger via the outbox, using crypto-shredding for GDPR erasure.",
+          why: "Operational telemetry (OTel) is sampled and lossy; compliance requires 100% immutability without violating right-to-be-forgotten laws.",
+          alternatives: [
+            { name: "Using Loki/Datadog logs as the audit trail", reason: "Tail-sampling drops events and logs can be altered or expired prematurely." }
+          ],
+          cost: "Additional storage and KMS key lifecycle management."
+        }
+      },
+      {
+        id: "redis-limits",
+        zone: "zone-2",
+        step: null,
+        walkthroughStep: null,
+        flowGroup: "reliability",
+        title: "Redis — Limits & Locks",
+        subtitle: "No-eviction HA cluster for quotas, rate limits & circuit breakers",
+        category: "Resilience",
+        accent: "orange",
+        failureMode: "Declared Fail-Closed / Local Fallback",
+        functionality: "Dedicated, non-evicting HA Redis instance storing active token/request quotas, distributed locks, circuit breaker states, and kill-switch flags.",
+        intuition: "Never let a cache eviction wipe out your rate limits or circuit breaker state.",
+        adr: {
+          decision: "Isolate limits, locks, and breaker state onto a dedicated `noeviction` Redis cluster.",
+          why: "Sharing Redis with an LRU semantic cache means a burst of large prompts evicts critical quota counters and breaker states.",
+          alternatives: [
+            { name: "Single shared Redis for cache + locks", reason: "Shared failure domain; cache memory pressure breaks safety controls." }
+          ],
+          cost: "Operating two distinct Redis clusters with separate sizing and alerts."
+        }
+      },
+      {
+        id: "redis-semantic-cache",
+        zone: "zone-2",
+        step: null,
+        walkthroughStep: null,
+        flowGroup: "routing",
+        title: "Redis — Semantic Cache",
+        subtitle: "LRU evictable cache keyed by tenant + agent + doc/policy version",
+        category: "Performance",
+        accent: "turquoise",
+        failureMode: "Fail-Open (Cache Miss)",
+        functionality: "Stores evictable LLM and retrieval cache entries strictly scoped by `tenant + agent + policy/doc version` to cut latency and token costs on repeated queries.",
+        intuition: "Fast, disposable memory that speeds up repeat work without ever risking cross-tenant leakage or stale policy answers.",
+        adr: {
+          decision: "Dedicated LRU Redis instance with composite cache keys including tenant and policy version.",
+          why: "Including tenant and policy version in the key guarantees zero cross-tenant cache poisoning and instant invalidation on policy updates.",
+          alternatives: [
+            { name: "Global semantic cache across tenants", reason: "Severe cross-tenant data leakage vulnerability." }
+          ],
+          cost: "Memory footprint for embeddings/responses; cache misses add minor lookup overhead."
+        }
+      },
+      {
+        id: "dlq-replay",
+        zone: "zone-2",
+        step: null,
+        walkthroughStep: null,
+        flowGroup: "reliability",
+        title: "DLQ + Replay",
+        subtitle: "Captures poison events & supports signed, audited replay",
+        category: "Resilience",
+        accent: "orange",
+        failureMode: "Alert & Quarantine",
+        functionality: "Quarantines poison messages or exhausted callback deliveries after retry budgets expire, providing a signed, operator-controlled replay mechanism once the root cause is fixed.",
+        intuition: "A quarantine bay so one malformed event never blocks a partition or gets silently discarded.",
+        adr: {
+          decision: "Route exhausted poison events to a dedicated DLQ with signed replay tooling.",
+          why: "Infinite retries block consumer partitions; silent drops lose customer incidents.",
+          alternatives: [
+            { name: "Log error and drop message", reason: "Unacceptable data loss for enterprise incident workflows." }
+          ],
+          cost: "Requires operational runbooks and dashboards to monitor DLQ depth."
+        }
+      },
+
+      // ==================== ZONE 3: AGENT HOST CELLS ====================
+      {
+        id: "agent-registry",
+        zone: "zone-3",
+        step: null,
+        walkthroughStep: null,
+        flowGroup: "runtime",
+        title: "Agent Registry & Manifests",
+        subtitle: "Versioned hot-reload manifests: caps, tools, HITL & guardrail policy",
+        category: "Multi-Team",
+        accent: "turquoise",
+        failureMode: "Serve Last-Known-Good Cache",
+        functionality: "Stores declarative, versioned manifests for every hosted agent—defining max steps, token/cost caps, allowed tools, HITL triggers, and guardrail policy versions—with hot-reload support.",
+        intuition: "The contract between product teams and the platform: teams declare what their agent is allowed to do, and the runtime enforces it.",
+        adr: {
+          decision: "Declarative, versioned Agent Manifests with hot-reload and schema validation.",
+          why: "Enables dozens of teams to self-serve agent onboarding and updates safely without modifying core platform code.",
+          alternatives: [
+            { name: "Hardcoding caps and policies inside agent Python code", reason: "Impossible to audit centrally and easy for teams to accidentally bypass." }
+          ],
+          cost: "Requires CI/CD validation and governance around manifest changes."
+        }
+      },
+      {
+        id: "run-supervisor",
+        zone: "zone-3",
+        step: "STEP 10",
+        walkthroughStep: 10,
+        flowGroup: "runtime",
+        title: "Run Supervisor",
+        subtitle: "Lease + heartbeat, orphan reaper, graceful drain & version-pinned checkpoints",
+        category: "Execution",
+        accent: "orange",
+        failureMode: "Reaper Re-queues Orphan",
+        functionality: "Owns every active run via a Postgres lease and periodic heartbeat. Saves graph checkpoints pinned to the agent code version, handles graceful drain on pod scale-in, and re-queues orphaned runs if a worker crashes.",
+        intuition: "Every run has a recorded owner. If a pod dies mid-thought or a run pauses 3 days for human approval, it resumes cleanly on the exact graph version.",
+        adr: {
+          decision: "Lease + heartbeat ownership with version-pinned Postgres checkpoints and an orphan reaper.",
+          why: "Kubernetes pod evictions and rolling deploys are routine; without leases and version pinning, in-flight runs vanish or crash on schema drift.",
+          alternatives: [
+            { name: "In-memory Celery task state only", reason: "Loses multi-step progress on crash and breaks long-lived HITL pauses across deployments." }
+          ],
+          cost: "Checkpoint writes add Postgres load and require size caps and TTLs."
+        }
+      },
+      {
+        id: "agent-sdk-ctx",
+        zone: "zone-3",
+        step: "STEP 10",
+        walkthroughStep: 10,
+        flowGroup: "runtime",
+        title: "Agent SDK Context (ctx)",
+        subtitle: "handle(event, ctx) — LLM, tools, memory, checkpoint, audit & cancel",
+        category: "Multi-Team",
+        accent: "turquoise",
+        failureMode: "Propagates Typed Platform Errors",
+        functionality: "Exposes a clean plugin interface `handle(event, ctx)` to agent authors. All LLM calls, tool invocations, memory reads, checkpoints, audit events, and cancel checks flow exclusively through `ctx`.",
+        intuition: "A sandboxed cockpit for agent developers: they write business logic while the SDK automatically injects tracing, quotas, and guardrails.",
+        adr: {
+          decision: "Standardize all hosted agents behind `handle(event, ctx)` with platform-injected capabilities.",
+          why: "Prevents teams from bypassing the LLM Gateway, Tool Broker, or OTel tracing with raw HTTP clients.",
+          alternatives: [
+            { name: "Letting teams call OpenAI/vLLM SDKs directly", reason: "Breaks centralized retry budgets, cost tracking, guardrails, and tenant isolation." }
+          ],
+          cost: "Platform team must maintain and version the SDK across supported runtimes."
+        }
+      },
+      {
+        id: "consumer-pools",
+        zone: "zone-3",
+        step: "STEP 9",
+        walkthroughStep: 9,
+        flowGroup: "routing",
+        title: "Per-Agent Consumer Pools (Bulkheads)",
+        subtitle: "Pull-based, semaphore-capped pools (Agent A, Agent B, Agent C Dedicated Cell)",
+        category: "Isolation",
+        accent: "orange",
+        failureMode: "Bulkhead Shed / Trip Breaker",
+        functionality: "Each agent pulls work from the Durable Event Log into its own semaphore-capped consumer pool with an independent circuit breaker. High-risk or high-volume agents (e.g., Agent C) run in dedicated deployment cells.",
+        intuition: "Watertight compartments on a ship: if Agent A hits an infinite loop or memory leak, Agent B and Agent C keep sailing untouched.",
+        adr: {
+          decision: "Pull-based per-agent consumer pools with bulkheads and optional dedicated cells.",
+          why: "Pull-based consumption creates natural backpressure, and bulkheads are the primary noisy-neighbor isolation guarantee on a shared platform.",
+          alternatives: [
+            { name: "Push-based webhooks to a shared worker pool", reason: "One slow or looping agent exhausts all worker threads and starves every other team." }
+          ],
+          cost: "More pools to size and monitor; dedicated cells increase baseline infrastructure cost."
+        }
+      },
+      {
+        id: "heavy-job-workers",
+        zone: "zone-3",
+        step: null,
+        walkthroughStep: null,
+        flowGroup: "runtime",
+        title: "Heavy-Job Workers",
+        subtitle: "Async-native workers for parsing, chunking & batch claim-check jobs",
+        category: "Execution",
+        accent: "turquoise",
+        failureMode: "Isolated OOM / Retry",
+        functionality: "Dedicated worker tier for CPU/memory-intensive tasks such as parsing massive log dumps, chunking documents, and hydrating large claim-check payloads.",
+        intuition: "Keep heavy lifting out of the lightweight agent orchestration loop so event loops stay responsive.",
+        adr: {
+          decision: "Offload heavy parsing, chunking, and batch jobs to a separate worker pool.",
+          why: "CPU-bound document parsing starves async I/O event loops and causes heartbeat timeouts on the Run Supervisor.",
+          alternatives: [
+            { name: "Running PDF/log parsing inline inside agent pods", reason: "Triggers OOM kills and latency spikes for concurrent lightweight runs." }
+          ],
+          cost: "Adds an extra worker deployment tier to autoscale and monitor."
+        }
+      },
+
+      // ==================== ZONE 4: SHARED PLATFORM SERVICES ====================
+      {
+        id: "llm-gateway",
+        zone: "zone-4",
+        step: "STEP 11",
+        walkthroughStep: 11,
+        flowGroup: "runtime",
+        title: "LLM Gateway",
+        subtitle: "Single retry owner, TPM/RPM governor, fallback chain & deadline propagation",
+        category: "Platform",
+        accent: "turquoise",
+        failureMode: "Fallback Chain → 503",
+        functionality: "Centralizes all LLM inference calls (OpenAI, Anthropic, Azure, self-hosted vLLM). Enforces TPM/RPM quotas, retry budgets, circuit breakers, fallback model chains, and deadline propagation.",
+        intuition: "One traffic controller for all LLM calls—so retries at the SDK, graph, and worker layers never multiply into a 27x retry storm.",
+        adr: {
+          decision: "Designate the LLM Gateway as the single retry owner with a strict retry budget and fallback chain.",
+          why: "Multi-layer retries amplify provider brownouts into catastrophic outages and runaway token bills.",
+          alternatives: [
+            { name: "Enabling retries in LangGraph, Celery, and HTTP client", reason: "Causes exponential retry amplification (3×3×3 = 27x load) during provider degradation." }
+          ],
+          cost: "Gateway becomes a critical shared dependency requiring strict SLOs and HA deployment."
+        }
+      },
+      {
+        id: "guardrail-service",
+        zone: "zone-4",
+        step: "STEP 11",
+        walkthroughStep: 11,
+        flowGroup: "runtime",
+        title: "Guardrail Service",
+        subtitle: "Policy-versioned: deterministic checks first, then model checks; fail-open/closed",
+        category: "Security",
+        accent: "orange",
+        failureMode: "Declared Fail-Open / Fail-Closed",
+        functionality: "Evaluates prompts and outputs against versioned security policies—running fast deterministic regex/schema checks first, followed by model-based safety classifiers. Each agent declares fail-open or fail-closed.",
+        intuition: "Cheap deterministic checks catch 80% of issues in 1ms; versioned policies ensure a bad rule update never silently breaks production.",
+        adr: {
+          decision: "Centralized, policy-versioned Guardrail Service with deterministic-first evaluation and declared failure modes.",
+          why: "Decouples security policy iteration from agent deployments while preventing unversioned rule pushes from breaking live agents.",
+          alternatives: [
+            { name: "Inline prompt-only safety instructions", reason: "Easily bypassed by prompt injection and impossible to audit centrally." }
+          ],
+          cost: "Adds latency to prompt/output paths, especially when invoking classifier models."
+        }
+      },
+      {
+        id: "tool-broker",
+        zone: "zone-4",
+        step: "STEP 11",
+        walkthroughStep: 11,
+        flowGroup: "runtime",
+        title: "Tool Broker",
+        subtitle: "End-user identity, allow-list, egress policy & HITL before side effects",
+        category: "Security",
+        accent: "orange",
+        failureMode: "Fail-Closed (Deny Action)",
+        functionality: "Mediates every external tool/MCP call using the end user's scoped identity, enforces per-agent tool allow-lists and network egress rules, and intercepts risky write actions to trigger HITL approval.",
+        intuition: "Never let an agent run with god-mode credentials. If prompt injection tricks the model, the Tool Broker's allow-list and user-scoped RBAC stop the blast.",
+        adr: {
+          decision: "Execute tools via a central Tool Broker enforcing end-user identity, allow-lists, and pre-side-effect HITL.",
+          why: "Blocks prompt-injection attacks that attempt to abuse an agent's broader service account privileges.",
+          alternatives: [
+            { name: "Giving agents direct service-account API keys", reason: "Classic confused-deputy vulnerability; one jailbreak compromises internal systems." }
+          ],
+          cost: "Requires OAuth/OBO token delegation and careful allow-list maintenance per agent."
+        }
+      },
+      {
+        id: "rag-service",
+        zone: "zone-4",
+        step: "STEP 11",
+        walkthroughStep: 11,
+        flowGroup: "runtime",
+        title: "RAG Service",
+        subtitle: "Tenant RLS/namespace, ACL-aware retrieval & scan at index time",
+        category: "Platform",
+        accent: "turquoise",
+        failureMode: "Fail-Closed on ACL Error",
+        functionality: "Provides tenant-isolated semantic and hybrid search over vector stores with document-level ACL filtering, scanning documents for PII/malware at index time rather than on every query.",
+        intuition: "Check permissions and scan documents once when indexing, then enforce tenant boundaries at the database layer on every query.",
+        adr: {
+          decision: "Centralized RAG Service with tenant namespaces, ACL-aware retrieval, and index-time scanning.",
+          why: "Prevents cross-tenant retrieval leaks and avoids paying expensive document-scanning latency on every query.",
+          alternatives: [
+            { name: "Filtering tenant_id in Python after vector search", reason: "Prone to developer bugs and leaks data via top-K truncation." }
+          ],
+          cost: "Requires keeping vector store ACLs synchronized with upstream document permissions."
+        }
+      },
+
+      // ==================== ZONE 5: RELIABILITY & OVERLOAD CONTROLS ====================
+      {
+        id: "load-shedding",
+        zone: "zone-5",
+        step: null,
+        walkthroughStep: null,
+        flowGroup: "reliability",
+        title: "Load Shedding",
+        subtitle: "429/503 + Retry-After in priority order: interactive > batch > eval",
+        category: "Resilience",
+        accent: "orange",
+        failureMode: "Graceful Shed by Priority",
+        functionality: "Monitors queue lag and saturation; when overloaded, sheds lowest-priority traffic first (eval → batch → interactive) returning 429/503 with `Retry-After` headers.",
+        intuition: "During a major outage, drop background eval jobs so live incident-summarization agents stay fast.",
+        adr: {
+          decision: "Priority-based load shedding (interactive > batch > eval) with Retry-After hints.",
+          why: "Without priority shedding, a surge of batch/eval runs starves latency-sensitive interactive workflows.",
+          alternatives: [
+            { name: "FIFO queue processing under overload", reason: "Causes global latency collapse across all traffic tiers." }
+          ],
+          cost: "Requires every incoming request to be tagged with an explicit priority class."
+        }
+      },
+      {
+        id: "breakers-bulkheads",
+        zone: "zone-5",
+        step: null,
+        walkthroughStep: null,
+        flowGroup: "reliability",
+        title: "Breakers & Bulkheads",
+        subtitle: "Per dependency & per agent; state shared in non-evicting Redis",
+        category: "Resilience",
+        accent: "orange",
+        failureMode: "Fast-Fail Open Circuit",
+        functionality: "Tracks error rates and timeouts per downstream dependency and per agent in non-evicting Redis, tripping circuits fast to prevent thread starvation and cascading failures.",
+        intuition: "Trip the breaker in milliseconds instead of letting 500 workers hang for 60 seconds waiting on a dead API.",
+        adr: {
+          decision: "Shared circuit breakers in non-evicting Redis paired with per-agent concurrency bulkheads.",
+          why: "Local in-memory breakers take too long to trip across large horizontal pod fleets.",
+          alternatives: [
+            { name: "Per-pod local circuit breakers only", reason: "With 50 pods, each pod still hammers a failing dependency before tripping." }
+          ],
+          cost: "Requires careful threshold tuning to avoid flapping during transient blips."
+        }
+      },
+      {
+        id: "kill-switches-canary",
+        zone: "zone-5",
+        step: null,
+        walkthroughStep: null,
+        flowGroup: "reliability",
+        title: "Kill Switches & Canary",
+        subtitle: "Per-agent instant kill flags, version-pinned runs & fast rollback",
+        category: "Resilience",
+        accent: "orange",
+        failureMode: "Instant Halt / Rollback",
+        functionality: "Allows operators to instantly halt a misbehaving agent via Redis flags or shift traffic percentages between manifest versions during canary rollouts without breaking in-flight runs.",
+        intuition: "A big red emergency stop button per agent—plus safe progressive rollouts.",
+        adr: {
+          decision: "Per-agent kill switches and version-pinned canary routing.",
+          why: "LLM prompt or model regressions can cause runaway tool calls or hallucinations; operators need sub-second mitigation.",
+          alternatives: [
+            { name: "Full CI/CD rollback to stop a bad agent", reason: "Takes 10–20 minutes while the agent continues burning budget or corrupting data." }
+          ],
+          cost: "Requires maintaining backward compatibility across adjacent manifest versions."
+        }
+      },
+      {
+        id: "autoscaling",
+        zone: "zone-5",
+        step: null,
+        walkthroughStep: null,
+        flowGroup: "reliability",
+        title: "Autoscaling (API + KEDA)",
+        subtitle: "Right signal per tier: API scales on in-flight; pools scale on log lag",
+        category: "Resilience",
+        accent: "turquoise",
+        failureMode: "Bounded by Max Replicas",
+        functionality: "Scales the Webhook Edge API based on in-flight HTTP requests, while KEDA scales per-agent consumer pools based on Durable Event Log partition lag.",
+        intuition: "CPU utilization is a terrible metric for I/O-bound LLM agents; scale on actual queue lag and in-flight concurrency instead.",
+        adr: {
+          decision: "Signal-matched autoscaling: in-flight requests for Edge API, KEDA event-log lag for agent pools.",
+          why: "Agent workers spend 95% of their time waiting on LLM HTTP responses, so CPU-based HPA never scales up in time.",
+          alternatives: [
+            { name: "Standard Kubernetes CPU HPA", reason: "Fails to scale I/O-bound LLM workers during massive alert storms." }
+          ],
+          cost: "Requires KEDA operator setup and tuning cooldowns to avoid thrashing."
+        }
+      },
+
+      // ==================== ZONE 6: DELIVERY, HITL & EXTERNAL ====================
+      {
+        id: "result-publisher",
+        zone: "zone-6",
+        step: "STEP 12",
+        walkthroughStep: 12,
+        flowGroup: "delivery",
+        title: "Result Publisher",
+        subtitle: "Outbox-backed signed callbacks with retries & DLQ",
+        category: "Delivery",
+        accent: "turquoise",
+        failureMode: "Retry w/ Backoff → DLQ",
+        functionality: "Delivers final agent outputs via the same transactional outbox reliability pattern—sending HMAC-signed HTTP callbacks with exponential backoff retries and DLQ fallback.",
+        intuition: "The receiving system is just as unreliable as the sender; outbound delivery deserves the exact same durability as ingestion.",
+        adr: {
+          decision: "Publish results through the transactional outbox as signed callbacks with retries and DLQ.",
+          why: "If a downstream webhook is temporarily down, an agent's expensive reasoning work should not be lost.",
+          alternatives: [
+            { name: "Best-effort HTTP POST at the end of the worker", reason: "Network blips silently drop completed incident summaries." }
+          ],
+          cost: "Requires outbound signing key management and callback retry tracking."
+        }
+      },
+      {
+        id: "detokenizer",
+        zone: "zone-6",
+        step: "STEP 13",
+        walkthroughStep: 13,
+        flowGroup: "delivery",
+        title: "Detokenizer",
+        subtitle: "Authorization-checked PII restoration with full WORM audit",
+        category: "Security",
+        accent: "orange",
+        failureMode: "Fail-Closed (Keep Tokenized)",
+        functionality: "Restores real PII values from opaque tokens strictly for authorized downstream recipients right before final delivery, logging every restoration event to the WORM Audit Ledger.",
+        intuition: "Unseal the envelope only at the final authorized destination, and record who opened it.",
+        adr: {
+          decision: "Late-stage, authorization-checked detokenization audited to the WORM ledger.",
+          why: "Minimizes PII exposure surface across the entire platform while still delivering usable outputs to authorized consumers.",
+          alternatives: [
+            { name: "Passing raw PII end-to-end", reason: "Violates least-privilege compliance and leaks PII into third-party LLM providers." }
+          ],
+          cost: "Adds a vault lookup hop on delivery; requires scoped detokenization in Tool Broker if tools need real IDs."
+        }
+      },
+      {
+        id: "downstream-consumers",
+        zone: "zone-6",
+        step: "STEP 13",
+        walkthroughStep: 13,
+        flowGroup: "delivery",
+        title: "Downstream Consumers",
+        subtitle: "Business apps, Slack/PagerDuty & customer webhook endpoints",
+        category: "Delivery",
+        accent: "turquoise",
+        failureMode: "Handled by Publisher Retries",
+        functionality: "Target enterprise systems (incident dashboards, ticketing tools, customer webhooks) that verify the platform's callback signature and consume the final agent output.",
+        intuition: "The final destination where the agent's work creates business value.",
+        adr: {
+          decision: "Deliver standardized signed payloads to registered consumer callbacks.",
+          why: "Allows consumers to verify authenticity and process results idempotently via `run_id`.",
+          alternatives: [
+            { name: "Requiring consumers to poll continuously", reason: "Wastes API capacity and adds unnecessary delivery latency." }
+          ],
+          cost: "Consumers must expose a webhook endpoint and verify signatures."
+        }
+      },
+      {
+        id: "hitl-queue",
+        zone: "zone-6",
+        step: "HITL",
+        walkthroughStep: 12,
+        flowGroup: "delivery",
+        title: "Human Review Queue (HITL)",
+        subtitle: "Pauses BEFORE risky tool side effects; approver RBAC, SLA timers & idempotent resume",
+        category: "Security",
+        accent: "orange",
+        failureMode: "SLA Escalation / Safe Timeout",
+        functionality: "Suspends a checkpointed run *before* executing irreversible tool actions or publishing flagged outputs. Enforces approver RBAC, SLA escalation timers, and idempotent resume tokens.",
+        intuition: "Ask for human sign-off *before* restarting the production database—not after.",
+        adr: {
+          decision: "Pre-side-effect HITL pause with version-pinned checkpoints, RBAC, and SLA timers.",
+          why: "Post-hoc review is too late for irreversible actions; without SLA timers and idempotent resume, runs stall forever or double-execute.",
+          alternatives: [
+            { name: "Reviewing outputs after publication", reason: "Cannot undo destructive API calls or leaked communications." },
+            { name: "Holding a worker thread open waiting for approval", reason: "Exhausts worker pools and dies on any pod restart." }
+          ],
+          cost: "Introduces human latency; reserve strictly for high-risk actions."
+        }
+      },
+      {
+        id: "llm-providers",
+        zone: "zone-6",
+        step: null,
+        walkthroughStep: null,
+        flowGroup: "runtime",
+        title: "LLM Providers",
+        subtitle: "OpenAI, Anthropic, Azure & self-hosted vLLM (multi-key, multi-region)",
+        category: "External",
+        accent: "purple",
+        failureMode: "Gateway Fallback Chain",
+        functionality: "External hosted LLM APIs and internal GPU inference clusters (such as vLLM with dynamic LoRA adapters) accessed exclusively through the LLM Gateway.",
+        intuition: "Pluggable intelligence backends—swap models or fail over across regions without touching agent code.",
+        adr: {
+          decision: "Abstract multi-provider and self-hosted vLLM endpoints behind the LLM Gateway.",
+          why: "Eliminates single-vendor lock-in and lets teams route latency-sensitive or private workloads to self-hosted vLLM.",
+          alternatives: [
+            { name: "Hardcoding a single provider per agent", reason: "Leaves the platform vulnerable to provider rate limits and regional outages." }
+          ],
+          cost: "Prompt behavior and tool-calling schemas must be tested across fallback models."
+        }
+      },
+      {
+        id: "vector-store",
+        zone: "zone-6",
+        step: null,
+        walkthroughStep: null,
+        flowGroup: "runtime",
+        title: "Vector Store",
+        subtitle: "RLS / tenant namespaces & embedding model version tracking",
+        category: "External",
+        accent: "purple",
+        failureMode: "Degrade / Fail-Closed",
+        functionality: "Stores document embeddings partitioned by tenant namespace/RLS and tagged with the embedding model version so re-indexing migrations happen cleanly.",
+        intuition: "Long-term semantic memory with hard tenant walls and versioned embeddings.",
+        adr: {
+          decision: "Enforce tenant namespaces/RLS and embedding model versioning inside the Vector Store.",
+          why: "Mixing embeddings from different models silently degrades recall; missing tenant isolation risks data leaks.",
+          alternatives: [
+            { name: "Flat shared index without model versioning", reason: "Makes embedding model upgrades require downtime and risks cross-tenant hits." }
+          ],
+          cost: "Dual-indexing storage overhead during embedding model migrations."
+        }
+      },
+      {
+        id: "sandboxed-tools",
+        zone: "zone-6",
+        step: null,
+        walkthroughStep: null,
+        flowGroup: "runtime",
+        title: "Sandboxed Tools & MCP",
+        subtitle: "Pinned versions, egress allow-list & outputs treated as untrusted",
+        category: "External",
+        accent: "purple",
+        failureMode: "Timeout / Sandbox Kill",
+        functionality: "Executes external APIs, code interpreters, and Model Context Protocol (MCP) servers inside isolated sandboxes with pinned tool versions and strict egress allow-lists. Tool outputs are sanitized as untrusted input.",
+        intuition: "Treat every tool response like untrusted user input—because a compromised web page or ticket can carry indirect prompt injections.",
+        adr: {
+          decision: "Run tools/MCP in egress-restricted sandboxes with pinned versions and untrusted-output handling.",
+          why: "Prevents indirect prompt injection and SSRF attacks from pivoting into internal corporate networks.",
+          alternatives: [
+            { name: "Running arbitrary MCP servers in the agent pod", reason: "Grants tools direct access to pod secrets, memory, and internal VPCs." }
+          ],
+          cost: "Sandbox startup latency and MCP version pinning maintenance."
+        }
+      },
+
+      // ==================== ZONE 7: OPERATIONAL OBSERVABILITY ====================
+      {
+        id: "otel-sdk",
+        zone: "zone-7",
+        step: null,
+        walkthroughStep: null,
+        flowGroup: "reliability",
+        title: "OTel SDK in Every Process",
+        subtitle: "Trace context propagated across HTTP, queue & outbox headers",
+        category: "Observability",
+        accent: "turquoise",
+        failureMode: "Fail-Open (Drop Spans)",
+        functionality: "Instruments every gateway, relay, worker, and platform service with OpenTelemetry, propagating `traceparent` and `run_id` across HTTP, Postgres outbox rows, and Durable Event Log headers.",
+        intuition: "One unbroken thread connecting the initial webhook POST to every LLM call, tool execution, and final callback.",
+        adr: {
+          decision: "Standardize on OTel SDK with explicit trace context propagation through outbox and queue headers.",
+          why: "Async event-driven systems become black boxes without distributed trace stitching across queue boundaries.",
+          alternatives: [
+            { name: "Correlation IDs in plain text logs only", reason: "Cannot visualize waterfall latency, token bottlenecks, or span hierarchies." }
+          ],
+          cost: "Minor CPU/memory overhead for span creation and export."
+        }
+      },
+      {
+        id: "redaction-processor",
+        zone: "zone-7",
+        step: null,
+        walkthroughStep: null,
+        flowGroup: "reliability",
+        title: "Redaction Processor",
+        subtitle: "Strips raw prompts, secrets & PII from spans before export",
+        category: "Compliance",
+        accent: "orange",
+        failureMode: "Drop Unredacted Span",
+        functionality: "OTel collector processor that scrubs prompt bodies, secrets, and any residual PII from traces and logs before they ever land in observability backends.",
+        intuition: "Defense-in-depth: even if a developer accidentally logs a sensitive field, the redaction processor strips it before export.",
+        adr: {
+          decision: "Enforce centralized OTel Redaction Processor prior to telemetry storage.",
+          why: "Observability backends are widely accessible to engineers and should never become an unaudited PII store.",
+          alternatives: [
+            { name: "Relying on developers not to log sensitive fields", reason: "Inevitably fails under incident debugging pressure." }
+          ],
+          cost: "Slightly limits ad-hoc prompt debugging in Tempo/Loki (use authorized audit tools instead)."
+        }
+      },
+      {
+        id: "collector-tier",
+        zone: "zone-7",
+        step: null,
+        walkthroughStep: null,
+        flowGroup: "reliability",
+        title: "Collector Tier (Tail Sampling)",
+        subtitle: "Trace-ID load balancing → tail sampling keeps 100% of errors & slow runs",
+        category: "Observability",
+        accent: "turquoise",
+        failureMode: "Ring-Buffer Drop",
+        functionality: "Routes all spans for a given `trace_id` to the same collector node so tail sampling can keep 100% of errored, HITL-flagged, or high-latency runs while sampling down routine healthy traffic.",
+        intuition: "Don't pay to store 10 million identical happy-path traces—keep every single failure and slow outlier instead.",
+        adr: {
+          decision: "Trace-ID load-balanced OTel Collector tier with tail-based sampling.",
+          why: "Head-based sampling randomly drops rare production errors; tail sampling controls cost while preserving full failure visibility.",
+          alternatives: [
+            { name: "100% unsampled trace ingestion", reason: "Explodes observability costs at SaaS scale." },
+            { name: "Head-based 5% random sampling", reason: "Misses 95% of rare edge-case agent failures." }
+          ],
+          cost: "Requires stateful collector tier with trace-ID routing and sufficient RAM."
+        }
+      },
+      {
+        id: "telemetry-backends",
+        zone: "zone-7",
+        step: null,
+        walkthroughStep: null,
+        flowGroup: "reliability",
+        title: "Telemetry Backends",
+        subtitle: "Tempo (Traces), Prometheus (Metrics) & Loki (Logs)",
+        category: "Observability",
+        accent: "turquoise",
+        failureMode: "Decoupled from Data Plane",
+        functionality: "Stores operational traces (Tempo), time-series metrics (Prometheus), and structured redacted logs (Loki)—strictly separated from the unsampled WORM legal audit ledger.",
+        intuition: "Purpose-built engines for operational debugging, kept completely decoupled from compliance storage.",
+        adr: {
+          decision: "Separate operational telemetry (Tempo/Prometheus/Loki) from compliance audit (WORM Ledger).",
+          why: "Telemetry needs fast querying, aggregation, and sampling; compliance needs immutability and zero sampling.",
+          alternatives: [
+            { name: "Unified log store for ops + legal audit", reason: "Forces either massive cost bloat or compliance violations." }
+          ],
+          cost: "Operating and maintaining three observability backends (or managed equivalents)."
+        }
+      },
+      {
+        id: "dashboards-slos",
+        zone: "zone-7",
+        step: null,
+        walkthroughStep: null,
+        flowGroup: "reliability",
+        title: "Dashboards & SLO Alerts",
+        subtitle: "Burn-rate alerts, queue lag, p95 latency & token cost per tenant/agent",
+        category: "Observability",
+        accent: "turquoise",
+        failureMode: "PagerDuty Escalation",
+        functionality: "Tracks multi-window SLO burn rates, consumer queue lag, p95 latency, cache hit rate, guardrail block rate, lease expiries, and per-tenant/per-agent token cost.",
+        intuition: "Turns raw telemetry into actionable platform health and FinOps chargeback visibility.",
+        adr: {
+          decision: "Alert on SLO burn-rate, queue lag, and per-tenant cost anomalies rather than noisy raw errors.",
+          why: "Reduces alert fatigue while catching silent degradations like creeping token spend or growing consumer lag.",
+          alternatives: [
+            { name: "Alerting on every single LLM 5xx error", reason: "Causes severe pager fatigue when the LLM Gateway's fallback chain already handled it." }
+          ],
+          cost: "Requires defining clear SLOs per priority tier and agent class."
+        }
+      },
+      {
+        id: "online-eval",
+        zone: "zone-7",
+        step: null,
+        walkthroughStep: null,
+        flowGroup: "reliability",
+        title: "Online Eval (Sampled)",
+        subtitle: "Async LLM-as-a-judge & golden-set regression gates in CI",
+        category: "Quality",
+        accent: "turquoise",
+        failureMode: "Async / Non-Blocking",
+        functionality: "Asynchronously samples production runs for LLM-as-a-judge quality scoring (groundedness, hallucination, format compliance) and pairs with golden-set regression gates in CI before manifest promotion.",
+        intuition: "HTTP 200 doesn't mean the agent gave a good answer—continuous eval catches silent quality drift.",
+        adr: {
+          decision: "Decoupled, sampled async online evaluation paired with CI golden-set regression gates.",
+          why: "Running heavy evaluation judges synchronously on every request doubles latency and cost; async sampling tracks drift safely.",
+          alternatives: [
+            { name: "Manual spot-checking by engineers", reason: "Does not scale across dozens of hosted agents and model updates." }
+          ],
+          cost: "Requires curating golden datasets per agent and budgeting eval judge tokens."
+        }
+      }
+    ];
+
+    // -------------------------------------------------------------------------
+    // 4. SEQUENTIAL WALKTHROUGH STEPS (1 THROUGH 13)
+    // -------------------------------------------------------------------------
+    const WALKTHROUGH_STEPS = [
+      { step: 1, compId: "edge-gateway", title: "Step 1 · POST arrives at Edge Gateway / WAF", desc: "TLS/mTLS termination, body-size cap, and per-sender rate limit drop floods before compute is spent." },
+      { step: 2, compId: "auth-verifier", title: "Step 2 · Auth Verifier checks signature", desc: "Verifies HMAC signature, timestamp replay window, and rotating per-route secret." },
+      { step: 3, compId: "route-resolver", title: "Step 3 · Route Resolver maps path to manifest", desc: "/v1/hooks/{tenant}/{agent}/{version} resolves to a cached manifest; tenant comes from the route, never the payload." },
+      { step: 4, compId: "validate-tokenize", title: "Step 4 · Validate schema & tokenize PII", desc: "JSON schema validation, edge PII tokenization, and claim-check offloading for payloads >32 KB." },
+      { step: 5, compId: "atomic-claim-outbox", title: "Steps 5–6 · Atomic Claim + Outbox in Postgres", desc: "Idempotency key and outbox row commit in ONE transaction; returns 202 + run_id (or original run_id on duplicate)." },
+      { step: 7, compId: "outbox-relay", title: "Step 7 · Outbox Relay polls Postgres", desc: "Uses SKIP LOCKED or leader election to poll committed outbox rows with at-least-once delivery." },
+      { step: 8, compId: "durable-event-log", title: "Step 8 · Publish to Durable Event Log", desc: "Partitioned by tenant:agent and separated by priority tier to absorb bursts and enable replay." },
+      { step: 9, compId: "consumer-pools", title: "Step 9 · Per-Agent Consumer Pools pull work", desc: "Pull-based, semaphore-capped bulkheads per agent (plus dedicated cells for high-risk workloads)." },
+      { step: 10, compId: "run-supervisor", title: "Step 10 · Run Supervisor executes handle(event, ctx)", desc: "Lease + heartbeat ownership, orphan reaper, and version-pinned Postgres checkpoints." },
+      { step: 11, compId: "llm-gateway", title: "Step 11 · Shared Platform Services", desc: "LLM Gateway (single retry owner), Guardrail Service, Tool Broker (user RBAC), and tenant-isolated RAG." },
+      { step: 12, compId: "result-publisher", title: "Step 12 · Result Publisher & Pre-Side-Effect HITL", desc: "High-risk actions pause in HITL before execution; final results leave via outbox as signed callbacks." },
+      { step: 13, compId: "detokenizer", title: "Step 13 · Detokenize & Deliver", desc: "Authorized PII restoration audited to the WORM ledger, then delivered to downstream consumers." }
+    ];
+
+    // -------------------------------------------------------------------------
+    // 5. STATE MANAGEMENT
+    // -------------------------------------------------------------------------
+    let activeFilter = "all";
+    let searchQuery = "";
+    let selectedCompId = null;
+    let walkthroughActive = false;
+    let walkthroughIdx = 0;
+
+    // DOM References
+    const boardEl = document.getElementById("architectureBoard");
+    const emptyStateEl = document.getElementById("emptyState");
+    const searchInput = document.getElementById("searchInput");
+    const filterBar = document.getElementById("filterBar");
+
+    const adrDrawer = document.getElementById("adrDrawer");
+    const drawerBackdrop = document.getElementById("drawerBackdrop");
+    const btnCloseDrawer = document.getElementById("btnCloseDrawer");
+    const drawerBadges = document.getElementById("drawerBadges");
+    const drawerTitle = document.getElementById("drawerTitle");
+    const drawerSubtitle = document.getElementById("drawerSubtitle");
+    const drawerBody = document.getElementById("drawerBody");
+    const drawerPrevBtn = document.getElementById("drawerPrevBtn");
+    const drawerNextBtn = document.getElementById("drawerNextBtn");
+    const drawerIndexInfo = document.getElementById("drawerIndexInfo");
+
+    const btnWalkthrough = document.getElementById("btnWalkthrough");
+    const walkthroughBanner = document.getElementById("walkthroughBanner");
+    const wtStepBadge = document.getElementById("wtStepBadge");
+    const wtStepTitle = document.getElementById("wtStepTitle");
+    const wtStepDesc = document.getElementById("wtStepDesc");
+    const wtPrev = document.getElementById("wtPrev");
+    const wtNext = document.getElementById("wtNext");
+    const wtInspect = document.getElementById("wtInspect");
+    const wtClose = document.getElementById("wtClose");
+
+    const btnPrinciples = document.getElementById("btnPrinciples");
+    const principlesModal = document.getElementById("principlesModal");
+    const principlesBackdrop = document.getElementById("principlesBackdrop");
+    const btnClosePrinciples = document.getElementById("btnClosePrinciples");
+    const principlesList = document.getElementById("principlesList");
+    const btnResetFilters = document.getElementById("btnResetFilters");
+
+    // -------------------------------------------------------------------------
+    // 6. RENDER HELPERS
+    // -------------------------------------------------------------------------
+    function getAccentClasses(accent) {
+      if (accent === "orange") {
+        return {
+          badge: "bg-org/15 text-orgsoft border-org/40",
+          dot: "bg-org",
+          zoneBorder: "border-org/30",
+          zoneTag: "bg-org/15 text-orgsoft border-org/30"
+        };
+      }
+      if (accent === "purple") {
+        return {
+          badge: "bg-purp/15 text-purp border-purp/40",
+          dot: "bg-purp",
+          zoneBorder: "border-purp/30",
+          zoneTag: "bg-purp/15 text-purp border-purp/30"
+        };
+      }
+      return {
+        badge: "bg-turq/15 text-turq border-turq/40",
+        dot: "bg-turq",
+        zoneBorder: "border-turq/30",
+        zoneTag: "bg-turq/15 text-turq border-turq/30"
+      };
+    }
+
+    function matchesFilter(comp) {
+      const matchesFlow = activeFilter === "all" || comp.flowGroup === activeFilter;
+      if (!matchesFlow) return false;
+      if (!searchQuery.trim()) return true;
+
+      const q = searchQuery.toLowerCase();
+      return (
+        comp.title.toLowerCase().includes(q) ||
+        comp.subtitle.toLowerCase().includes(q) ||
+        comp.category.toLowerCase().includes(q) ||
+        (comp.step && comp.step.toLowerCase().includes(q)) ||
+        comp.functionality.toLowerCase().includes(q) ||
+        comp.adr.decision.toLowerCase().includes(q)
+      );
+    }
+
+    function renderBoard() {
+      boardEl.innerHTML = "";
+      let visibleCount = 0;
+
+      const activeWtCompId = walkthroughActive ? WALKTHROUGH_STEPS[walkthroughIdx].compId : null;
+
+      ZONES.forEach((zone) => {
+        const zoneComps = COMPONENTS.filter((c) => c.zone === zone.id);
+        const matchingComps = zoneComps.filter(matchesFilter);
+
+        if (matchingComps.length === 0) return;
+        visibleCount += matchingComps.length;
+
+        const zAccent = getAccentClasses(zone.accent);
+
+        const zoneEl = document.createElement("section");
+        zoneEl.className = `zone-panel p-4 sm:p-5 flex flex-col gap-4`;
+        zoneEl.setAttribute("data-zone-id", zone.id);
+
+        zoneEl.innerHTML = `
+          <div class="space-y-1.5 pb-3 border-b border-borderdark/80">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-[11px] font-mono font-bold tracking-wider text-slate-400">${zone.number}</span>
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold border ${zAccent.zoneTag}">
+                ${zone.badge}
+              </span>
+            </div>
+            <h2 class="text-base font-bold text-white leading-snug">${zone.title}</h2>
+            <p class="text-xs text-slate-400 leading-relaxed">${zone.subtitle}</p>
+          </div>
+          <div class="grid grid-cols-1 gap-3" data-card-container></div>
+        `;
+
+        const container = zoneEl.querySelector("[data-card-container]");
+
+        matchingComps.forEach((comp) => {
+          const cAccent = getAccentClasses(comp.accent);
+          const isSelected = comp.id === selectedCompId;
+          const isWtActive = comp.id === activeWtCompId;
+          const isDimmed = walkthroughActive && !isWtActive;
+
+          const card = document.createElement("article");
+          card.id = `card-${comp.id}`;
+          card.tabIndex = 0;
+          card.setAttribute("role", "button");
+          card.setAttribute("aria-label", `Inspect ADR for ${comp.title}`);
+          card.className = [
+            "arch-card p-3.5 sm:p-4 flex flex-col gap-2",
+            `accent-${comp.accent}`,
+            isSelected ? "is-selected" : "",
+            isWtActive ? "walkthrough-active" : "",
+            isDimmed ? "is-dimmed" : ""
+          ].join(" ");
+
+          card.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2 h-2 rounded-full shrink-0 ${cAccent.dot}"></span>
+                <h3 class="text-sm font-bold text-slate-100 leading-snug">${comp.title}</h3>
+              </div>
+              ${
+                comp.step
+                  ? `<span class="shrink-0 px-2 py-0.5 rounded-md text-[10px] font-mono font-bold border ${cAccent.badge}">${comp.step}</span>`
+                  : ""
+              }
+            </div>
+            <p class="text-xs text-slate-400 leading-relaxed">${comp.subtitle}</p>
+            <div class="flex items-center justify-between gap-2 pt-1.5 mt-auto border-t border-borderdark/50">
+              <span class="text-[11px] font-medium text-slate-400">${comp.category}</span>
+              <span class="text-[11px] font-mono font-semibold text-turq/90 flex items-center gap-1">
+                ADR <span aria-hidden="true">→</span>
+              </span>
+            </div>
+          `;
+
+          card.addEventListener("click", () => openDrawer(comp.id));
+          card.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              openDrawer(comp.id);
+            }
+          });
+
+          container.appendChild(card);
+        });
+
+        boardEl.appendChild(zoneEl);
+      });
+
+      if (visibleCount === 0) {
+        emptyStateEl.classList.remove("hidden");
+        boardEl.classList.add("hidden");
+      } else {
+        emptyStateEl.classList.add("hidden");
+        boardEl.classList.remove("hidden");
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 7. ADR INSPECTOR DRAWER
+    // -------------------------------------------------------------------------
+    function openDrawer(compId) {
+      const idx = COMPONENTS.findIndex((c) => c.id === compId);
+      if (idx === -1) return;
+
+      selectedCompId = compId;
+      const comp = COMPONENTS[idx];
+      const zone = ZONES.find((z) => z.id === comp.zone);
+      const cAccent = getAccentClasses(comp.accent);
+
+      // Badges
+      drawerBadges.innerHTML = `
+        <span class="px-2.5 py-0.5 rounded-md text-[11px] font-mono font-semibold border ${cAccent.badge}">
+          ${zone ? zone.number + " · " + zone.badge : comp.category}
+        </span>
+        ${
+          comp.step
+            ? `<span class="px-2.5 py-0.5 rounded-md text-[11px] font-mono font-bold bg-org/20 text-orgsoft border border-org/40">${comp.step}</span>`
+            : ""
+        }
+        <span class="px-2.5 py-0.5 rounded-md text-[11px] font-mono bg-cardbg text-slate-300 border border-borderdark">
+          Failure Mode: ${comp.failureMode}
+        </span>
+      `;
+
+      drawerTitle.textContent = comp.title;
+      drawerSubtitle.textContent = comp.subtitle;
+
+      // Body Sections
+      const altHtml = comp.adr.alternatives
+        .map(
+          (alt) => `
+          <div class="p-3.5 rounded-xl bg-obsidian/70 border border-borderdark/80 space-y-1">
+            <div class="flex items-center gap-2 text-xs font-bold text-orgsoft">
+              <span>✕</span>
+              <span>${alt.name}</span>
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed">${alt.reason}</p>
+          </div>
+        `
+        )
+        .join("");
+
+      drawerBody.innerHTML = `
+        <!-- Functionality & Purpose -->
+        <section class="space-y-2">
+          <h3 class="text-xs font-mono font-bold uppercase tracking-wider text-turq">
+            1. Functionality &amp; Purpose
+          </h3>
+          <div class="p-4 rounded-xl bg-cardbg border border-borderdark text-sm text-slate-200 leading-relaxed">
+            ${comp.functionality}
+          </div>
+        </section>
+
+        <!-- Core Intuition -->
+        <section class="space-y-2">
+          <h3 class="text-xs font-mono font-bold uppercase tracking-wider text-orgsoft">
+            2. Core Engineering Intuition
+          </h3>
+          <div class="p-4 rounded-xl bg-org/5 border border-org/30 text-sm text-slate-200 leading-relaxed italic">
+            "${comp.intuition}"
+          </div>
+        </section>
+
+        <!-- Architecture Decision Record -->
+        <section class="space-y-4 pt-2 border-t border-borderdark">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-mono font-bold uppercase tracking-wider text-white">
+              3. Architecture Decision Record (ADR)
+            </h3>
+            <span class="text-[11px] font-mono text-turq bg-turq/10 px-2 py-0.5 rounded border border-turq/30">ACCEPTED</span>
+          </div>
+
+          <div class="space-y-3">
+            <div class="p-4 rounded-xl bg-cardbg border border-borderdark space-y-1.5">
+              <div class="text-xs font-bold text-turq">Decision</div>
+              <p class="text-sm text-slate-200 leading-relaxed">${comp.adr.decision}</p>
+            </div>
+
+            <div class="p-4 rounded-xl bg-cardbg border border-borderdark space-y-1.5">
+              <div class="text-xs font-bold text-white">Why This Block Exists</div>
+              <p class="text-sm text-slate-300 leading-relaxed">${comp.adr.why}</p>
+            </div>
+
+            <div class="space-y-2">
+              <div class="text-xs font-bold text-slate-200">Alternatives Considered &amp; Rejected</div>
+              <div class="space-y-2.5">${altHtml}</div>
+            </div>
+
+            <div class="p-4 rounded-xl bg-purp/5 border border-purp/30 space-y-1.5">
+              <div class="text-xs font-bold text-purp">Operational Cost &amp; Trade-offs</div>
+              <p class="text-sm text-slate-300 leading-relaxed">${comp.adr.cost}</p>
+            </div>
+          </div>
+        </section>
+      `;
+
+      // Pagination Info
+      drawerIndexInfo.textContent = `${idx + 1} / ${COMPONENTS.length}`;
+      drawerPrevBtn.disabled = idx === 0;
+      drawerNextBtn.disabled = idx === COMPONENTS.length - 1;
+
+      drawerPrevBtn.onclick = () => {
+        if (idx > 0) openDrawer(COMPONENTS[idx - 1].id);
+      };
+      drawerNextBtn.onclick = () => {
+        if (idx < COMPONENTS.length - 1) openDrawer(COMPONENTS[idx + 1].id);
+      };
+
+      // Open Drawer
+      adrDrawer.classList.remove("drawer-closed");
+      adrDrawer.classList.add("drawer-open");
+      adrDrawer.setAttribute("aria-hidden", "false");
+      drawerBody.scrollTop = 0;
+
+      renderBoard();
+    }
+
+    function closeDrawer() {
+      selectedCompId = null;
+      adrDrawer.classList.remove("drawer-open");
+      adrDrawer.classList.add("drawer-closed");
+      adrDrawer.setAttribute("aria-hidden", "true");
+      renderBoard();
+    }
+
+    // -------------------------------------------------------------------------
+    // 8. STEP-BY-STEP WALKTHROUGH (STEPS 1–13)
+    // -------------------------------------------------------------------------
+    function updateWalkthroughUI() {
+      if (!walkthroughActive) {
+        walkthroughBanner.classList.add("hidden");
+        renderBoard();
+        return;
+      }
+
+      // Reset filters so all walkthrough steps are visible
+      if (activeFilter !== "all" || searchQuery !== "") {
+        activeFilter = "all";
+        searchQuery = "";
+        searchInput.value = "";
+        updateFilterPills();
+      }
+
+      const current = WALKTHROUGH_STEPS[walkthroughIdx];
+      wtStepBadge.textContent = `STEP ${current.step} / 13`;
+      wtStepTitle.textContent = current.title;
+      wtStepDesc.textContent = current.desc;
+
+      wtPrev.disabled = walkthroughIdx === 0;
+      wtNext.disabled = walkthroughIdx === WALKTHROUGH_STEPS.length - 1;
+
+      walkthroughBanner.classList.remove("hidden");
+      renderBoard();
+
+      const targetCard = document.getElementById(`card-${current.compId}`);
+      if (targetCard) {
+        targetCard.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }
+
+    btnWalkthrough.addEventListener("click", () => {
+      walkthroughActive = !walkthroughActive;
+      if (walkthroughActive) {
+        walkthroughIdx = 0;
+      }
+      updateWalkthroughUI();
+    });
+
+    wtPrev.addEventListener("click", () => {
+      if (walkthroughIdx > 0) {
+        walkthroughIdx--;
+        updateWalkthroughUI();
+      }
+    });
+
+    wtNext.addEventListener("click", () => {
+      if (walkthroughIdx < WALKTHROUGH_STEPS.length - 1) {
+        walkthroughIdx++;
+        updateWalkthroughUI();
+      }
+    });
+
+    wtInspect.addEventListener("click", () => {
+      const current = WALKTHROUGH_STEPS[walkthroughIdx];
+      openDrawer(current.compId);
+    });
+
+    wtClose.addEventListener("click", () => {
+      walkthroughActive = false;
+      updateWalkthroughUI();
+    });
+
+    // -------------------------------------------------------------------------
+    // 9. FILTERS, SEARCH & PRINCIPLES MODAL
+    // -------------------------------------------------------------------------
+    function updateFilterPills() {
+      filterBar.querySelectorAll(".filter-pill").forEach((pill) => {
+        if (pill.dataset.filter === activeFilter) {
+          pill.classList.add("active");
+        } else {
+          pill.classList.remove("active");
+        }
+      });
+    }
+
+    filterBar.addEventListener("click", (e) => {
+      const pill = e.target.closest(".filter-pill");
+      if (!pill) return;
+      activeFilter = pill.dataset.filter;
+      walkthroughActive = false;
+      walkthroughBanner.classList.add("hidden");
+      updateFilterPills();
+      renderBoard();
+    });
+
+    searchInput.addEventListener("input", (e) => {
+      searchQuery = e.target.value;
+      renderBoard();
+    });
+
+    btnResetFilters.addEventListener("click", () => {
+      activeFilter = "all";
+      searchQuery = "";
+      searchInput.value = "";
+      updateFilterPills();
+      renderBoard();
+    });
+
+    // Render 7 Principles
+    principlesList.innerHTML = DESIGN_PRINCIPLES.map(
+      (p) => `
+      <div class="p-4 rounded-xl bg-cardbg border border-borderdark flex items-start gap-3.5">
+        <span class="shrink-0 w-8 h-8 rounded-lg bg-turq/15 border border-turq/30 text-turq font-mono font-bold text-xs flex items-center justify-center">
+          ${p.num}
+        </span>
+        <div class="space-y-1">
+          <h3 class="text-sm font-bold text-white">${p.title}</h3>
+          <p class="text-xs text-slate-300 leading-relaxed">${p.desc}</p>
+        </div>
+      </div>
+    `
+    ).join("");
+
+    btnPrinciples.addEventListener("click", () => {
+      principlesModal.classList.remove("hidden");
+    });
+
+    function closePrinciples() {
+      principlesModal.classList.add("hidden");
+    }
+
+    btnClosePrinciples.addEventListener("click", closePrinciples);
+    principlesBackdrop.addEventListener("click", closePrinciples);
+
+    // Drawer Close Events
+    btnCloseDrawer.addEventListener("click", closeDrawer);
+    drawerBackdrop.addEventListener("click", closeDrawer);
+
+    // Global Escape Key
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeDrawer();
+        closePrinciples();
+      }
+    });
+
+    // Initial Render
+    renderBoard();
+  </script>
+</body>
+</html>
